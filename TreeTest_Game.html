@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tree Test Challenge — 5 Websites</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0D2B36;font-family:'Inter',Arial,sans-serif;color:#fff}
+
+/* ══ SCREENS ══ */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px}
+.screen.active{display:flex}
+
+/* ══ INTRO ══ */
+#intro{background:#0D2B36;text-align:center}
+.intro-icon{font-size:60px;margin-bottom:20px}
+.intro-title{font-family:'Playfair Display',serif;font-size:48px;font-weight:900;color:#fff;margin-bottom:10px}
+.intro-title em{color:#14A99C;font-style:normal}
+.intro-sub{font-size:15px;color:#8AADA9;line-height:1.7;max-width:520px;margin:0 auto 30px}
+.site-pills{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:30px}
+.site-pill{padding:7px 18px;border:1px solid rgba(20,169,156,.4);border-radius:20px;font-size:12px;color:#14A99C;font-weight:500}
+.start-btn{background:#0F7B71;border:none;color:#fff;font-size:16px;font-weight:600;padding:14px 42px;border-radius:30px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
+.start-btn:hover{background:#14A99C;transform:translateY(-1px)}
+
+/* ══ GAME SCREEN ══ */
+#game{background:#f5f5f5;color:#111;padding:0;align-items:stretch;justify-content:flex-start}
+
+/* top bar */
+.game-top{background:#0D2B36;padding:8px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.game-site-name{font-size:13px;font-weight:600;color:#14A99C;letter-spacing:.05em}
+.game-progress{display:flex;gap:6px;align-items:center}
+.prog-dot{width:28px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);transition:background .3s}
+.prog-dot.done{background:#0F7B71}
+.prog-dot.active{background:#14A99C}
+.game-score{font-size:12px;color:#8AADA9;font-weight:500}
+
+/* task bar */
+.task-bar{background:#fff;border-bottom:2px solid #e0e0e0;padding:9px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.task-badge{background:#F4A847;color:#412402;font-size:9px;font-weight:700;padding:3px 9px;border-radius:3px;text-transform:uppercase;letter-spacing:.06em;flex-shrink:0}
+.task-text{font-size:12.5px;color:#333;font-style:italic}
+
+/* browser chrome */
+.browser-bar{background:#37474f;padding:5px 14px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.browser-dots{display:flex;gap:5px}
+.browser-dot{width:9px;height:9px;border-radius:50%}
+.browser-url{flex:1;background:#546e7a;border-radius:4px;padding:4px 10px;font-size:10px;color:#b0bec5;font-family:monospace}
+
+/* main area */
+.site-area{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* sidebar */
+.tree-sidebar{width:170px;flex-shrink:0;overflow-y:auto;padding:8px 0}
+.sb-group{font-size:9px;font-weight:700;letter-spacing:.07em;padding:7px 10px 3px;border-bottom:1px solid;margin-bottom:3px;text-transform:uppercase}
+.sb-parent{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;cursor:pointer;font-size:11.5px;font-weight:700;user-select:none;transition:background .12s}
+.sb-chev{font-size:9px;transition:transform .2s;flex-shrink:0}
+.sb-parent.open .sb-chev{transform:rotate(90deg)}
+.sb-kids{max-height:0;overflow:hidden;transition:max-height .28s ease}
+.sb-kids.open{max-height:400px}
+.sb-child{font-size:11px;padding:4px 10px 4px 20px;cursor:pointer;line-height:1.4;transition:background .1s}
+
+/* content panel */
+.site-content{flex:1;overflow-y:auto;padding:12px}
+.content-pane{display:none}
+.content-pane.show{display:block}
+.default-msg{border-radius:6px;padding:14px;font-size:12px;line-height:1.7}
+.default-msg b{display:block;margin-bottom:5px;font-size:13px}
+.items-grid{display:flex;flex-direction:column;gap:5px}
+.item-card{background:#fff;border:1px solid #ddd;border-radius:4px;padding:9px 12px;cursor:pointer;transition:.14s}
+.item-card:hover{border-color:#888;background:#f8f8f8}
+.item-card.hit{border:2px solid #2e7d32;background:#e8f5e9}
+.item-card.hit .ic-title{color:#1b5e20}
+.item-card.miss{border:2px solid #c62828;background:#ffebee}
+.item-card.miss .ic-title{color:#b71c1c}
+.ic-title{font-size:11.5px;font-weight:700;margin-bottom:2px}
+.ic-desc{font-size:10.5px;color:#666;line-height:1.35}
+.section-lbl{font-size:10.5px;font-style:italic;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid}
+
+/* result overlay */
+.result-overlay{display:none;position:absolute;inset:0;background:rgba(0,0,0,.6);
+  z-index:50;align-items:center;justify-content:center}
+.result-overlay.show{display:flex}
+.result-box{background:#fff;border-radius:16px;padding:32px 36px;max-width:440px;width:90%;text-align:center}
+.result-icon{font-size:52px;margin-bottom:12px}
+.result-title{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;margin-bottom:8px}
+.result-title.ok{color:#2e7d32}
+.result-title.no{color:#c62828}
+.result-msg{font-size:13px;color:#555;line-height:1.65;margin-bottom:8px}
+.result-path{font-size:11px;padding:7px 12px;background:#f5f5f5;border-radius:6px;font-family:monospace;color:#333;margin-bottom:16px;text-align:left}
+.result-pts{font-size:13px;font-weight:600;margin-bottom:18px}
+.result-pts.ok{color:#2e7d32}
+.result-pts.no{color:#c62828}
+.result-next{background:#0F7B71;border:none;color:#fff;font-size:14px;font-weight:600;
+  padding:11px 32px;border-radius:25px;cursor:pointer;font-family:'Inter',sans-serif;transition:.18s}
+.result-next:hover{background:#14A99C}
+
+/* ══ FINAL SCREEN ══ */
+#final{background:#0D2B36;text-align:center}
+.final-icon{font-size:64px;margin-bottom:16px}
+.final-title{font-family:'Playfair Display',serif;font-size:40px;font-weight:900;color:#fff;margin-bottom:10px}
+.final-score{font-family:'Playfair Display',serif;font-size:72px;font-weight:900;color:#14A99C;margin-bottom:6px}
+.final-max{font-size:15px;color:#8AADA9;margin-bottom:24px}
+.final-grade{font-size:18px;font-weight:600;margin-bottom:28px;padding:10px 28px;border-radius:20px;display:inline-block}
+.final-breakdown{background:rgba(15,45,56,.7);border-radius:12px;padding:20px 24px;max-width:480px;width:100%;margin-bottom:24px}
+.fb-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
+.fb-row:last-child{border-bottom:none}
+.fb-site{color:#B2D8D4}
+.fb-result{font-weight:600}
+.fb-result.ok{color:#14A99C}
+.fb-result.no{color:#E24B4A}
+.fb-points{color:#F4A847;font-size:12px;margin-left:6px}
+.replay-btn{background:transparent;border:2px solid #0F7B71;color:#14A99C;font-size:14px;font-weight:600;
+  padding:11px 32px;border-radius:25px;cursor:pointer;font-family:'Inter',sans-serif;transition:.18s;margin-right:12px}
+.replay-btn:hover{background:#0F7B71;color:#fff}
+
+/* ══ SITE THEMES ══ */
+.theme-amazon .tree-sidebar{background:#fff;border-right:1px solid #e0e0e0}
+.theme-amazon .sb-group{color:#555;border-color:#eee}
+.theme-amazon .sb-parent{color:#111;border-bottom:1px solid #f0f0f0}
+.theme-amazon .sb-parent:hover{background:#fff8f0}
+.theme-amazon .sb-parent.open{background:#FFF3E0;color:#C45500;border-left:3px solid #FF9900;padding-left:7px}
+.theme-amazon .sb-child{color:#007185}
+.theme-amazon .sb-child:hover{color:#C45500;background:#fff8f0}
+.theme-amazon .sb-child.active{color:#C45500;font-weight:700;background:#FFF3E0}
+.theme-amazon .browser-bar{background:#37474f}
+.theme-amazon .section-lbl{color:#777;border-color:#e0e0e0}
+.theme-amazon .default-msg{background:#fff;border:1px solid #ddd;color:#555}
+
+.theme-spotify .tree-sidebar{background:#121212;border-right:1px solid #282828}
+.theme-spotify .sb-group{color:#b3b3b3;border-color:#282828}
+.theme-spotify .sb-parent{color:#fff;border-bottom:1px solid #282828}
+.theme-spotify .sb-parent:hover{background:#1a1a1a}
+.theme-spotify .sb-parent.open{background:#1DB954;color:#000;border-left:3px solid #1ed760;padding-left:7px}
+.theme-spotify .sb-child{color:#b3b3b3}
+.theme-spotify .sb-child:hover{color:#fff;background:#1a1a1a}
+.theme-spotify .sb-child.active{color:#1DB954;font-weight:700;background:#1a1a1a}
+.theme-spotify .browser-bar{background:#000}
+.theme-spotify .section-lbl{color:#b3b3b3;border-color:#282828}
+.theme-spotify .default-msg{background:#181818;border:1px solid #282828;color:#b3b3b3}
+.theme-spotify .default-msg b{color:#fff}
+.theme-spotify .item-card{background:#181818;border-color:#282828;color:#fff}
+.theme-spotify .item-card:hover{background:#282828;border-color:#444}
+.theme-spotify .ic-desc{color:#b3b3b3}
+.theme-spotify .site-content{background:#000}
+.theme-spotify .task-bar{background:#121212;border-color:#282828}
+.theme-spotify .task-text{color:#b3b3b3}
+
+.theme-netflix .tree-sidebar{background:#141414;border-right:1px solid #222}
+.theme-netflix .sb-group{color:#999;border-color:#222}
+.theme-netflix .sb-parent{color:#fff;border-bottom:1px solid #222}
+.theme-netflix .sb-parent:hover{background:#1a1a1a}
+.theme-netflix .sb-parent.open{background:#E50914;color:#fff;border-left:3px solid #ff3d40;padding-left:7px}
+.theme-netflix .sb-child{color:#aaa}
+.theme-netflix .sb-child:hover{color:#fff;background:#1a1a1a}
+.theme-netflix .sb-child.active{color:#E50914;font-weight:700;background:#1a1a1a}
+.theme-netflix .browser-bar{background:#000}
+.theme-netflix .section-lbl{color:#999;border-color:#222}
+.theme-netflix .default-msg{background:#1a1a1a;border:1px solid #222;color:#aaa}
+.theme-netflix .default-msg b{color:#fff}
+.theme-netflix .item-card{background:#1a1a1a;border-color:#333;color:#fff}
+.theme-netflix .item-card:hover{background:#222;border-color:#555}
+.theme-netflix .ic-desc{color:#999}
+.theme-netflix .site-content{background:#141414}
+.theme-netflix .task-bar{background:#141414;border-color:#222}
+.theme-netflix .task-text{color:#aaa}
+
+.theme-airbnb .tree-sidebar{background:#fff;border-right:1px solid #eee}
+.theme-airbnb .sb-group{color:#717171;border-color:#eee}
+.theme-airbnb .sb-parent{color:#222;border-bottom:1px solid #f0f0f0}
+.theme-airbnb .sb-parent:hover{background:#fafafa}
+.theme-airbnb .sb-parent.open{background:#fff1f1;color:#FF385C;border-left:3px solid #FF385C;padding-left:7px}
+.theme-airbnb .sb-child{color:#484848}
+.theme-airbnb .sb-child:hover{color:#FF385C;background:#fafafa}
+.theme-airbnb .sb-child.active{color:#FF385C;font-weight:700;background:#fff1f1}
+.theme-airbnb .browser-bar{background:#484848}
+.theme-airbnb .section-lbl{color:#717171;border-color:#eee}
+.theme-airbnb .default-msg{background:#f7f7f7;border:1px solid #eee;color:#484848}
+
+.theme-wikipedia .tree-sidebar{background:#f8f9fa;border-right:1px solid #a2a9b1}
+.theme-wikipedia .sb-group{color:#54595d;border-color:#a2a9b1}
+.theme-wikipedia .sb-parent{color:#0645ad;border-bottom:1px solid #eee}
+.theme-wikipedia .sb-parent:hover{background:#eaf3fb}
+.theme-wikipedia .sb-parent.open{background:#eaf3fb;color:#0645ad;border-left:3px solid #0645ad;padding-left:7px}
+.theme-wikipedia .sb-child{color:#0645ad}
+.theme-wikipedia .sb-child:hover{text-decoration:underline;background:#eaf3fb}
+.theme-wikipedia .sb-child.active{color:#c45500;font-weight:700;background:#eaf3fb}
+.theme-wikipedia .browser-bar{background:#3366cc}
+.theme-wikipedia .section-lbl{color:#54595d;border-color:#a2a9b1}
+.theme-wikipedia .default-msg{background:#f8f9fa;border:1px solid #a2a9b1;color:#54595d}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════
+     INTRO SCREEN
+══════════════════════════════ -->
+<div class="screen active" id="intro">
+  <div class="intro-icon">🌳</div>
+  <div class="intro-title">Tree Test <em>Challenge</em></div>
+  <p class="intro-sub">You'll navigate 5 famous websites using only their text structure . Find the correct answer for each task as fast as you can!</p>
+  <div class="site-pills">
+    <div class="site-pill">🛒 Amazon</div>
+    <div class="site-pill">🎵 Spotify</div>
+    <div class="site-pill">🎬 Netflix</div>
+    <div class="site-pill">🏠 Airbnb</div>
+    <div class="site-pill">📖 Wikipedia</div>
+  </div>
+  <p style="font-size:12px;color:#4A7C76;margin-bottom:20px">5 tasks · 10 points each · Find the right path!</p>
+  <button class="start-btn" onclick="startGame()">Start the Challenge →</button>
+</div>
+
+<!-- ══════════════════════════════
+     GAME SCREEN
+══════════════════════════════ -->
+<div class="screen" id="game" style="align-items:stretch;justify-content:flex-start">
+
+  <div class="game-top">
+    <div class="game-site-name" id="siteName">Amazon</div>
+    <div class="game-progress" id="progressDots"></div>
+    <div class="game-score">Score: <span id="scoreDisplay">0</span> / 50</div>
+  </div>
+
+  <div class="task-bar">
+    <div class="task-badge">Task</div>
+    <div class="task-text" id="taskText"></div>
+  </div>
+
+  <div class="browser-bar">
+    <div class="browser-dots">
+      <div class="browser-dot" style="background:#ff5f57"></div>
+      <div class="browser-dot" style="background:#febc2e"></div>
+      <div class="browser-dot" style="background:#28c840"></div>
+    </div>
+    <div class="browser-url" id="browserUrl">www.example.com</div>
+  </div>
+
+  <div class="site-area" id="siteArea">
+    <div class="tree-sidebar" id="treeSidebar"></div>
+    <div class="site-content" id="siteContent"></div>
+  </div>
+
+  <!-- result overlay -->
+  <div class="result-overlay" id="resultOverlay">
+    <div class="result-box">
+      <div class="result-icon" id="resIcon"></div>
+      <div class="result-title" id="resTitle"></div>
+      <div class="result-msg" id="resMsg"></div>
+      <div class="result-path" id="resPath"></div>
+      <div class="result-pts" id="resPts"></div>
+      <button class="result-next" id="resNextBtn" onclick="nextSite()">Next Website →</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════
+     FINAL SCREEN
+══════════════════════════════ -->
+<div class="screen" id="final">
+  <div class="final-icon">🏆</div>
+  <div class="final-title">Challenge Complete!</div>
+  <div class="final-score" id="finalScore">0</div>
+  <div class="final-max">out of 50 points</div>
+  <div class="final-grade" id="finalGrade"></div>
+  <div class="final-breakdown" id="finalBreakdown"></div>
+  <div>
+    <button class="replay-btn" onclick="resetGame()">↺ Play Again</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   GAME DATA — 5 SITES
+══════════════════════════════════════════════════ */
+var sites = [
+
+/* ── 1. AMAZON ── */
+{
+  name: "Amazon",
+  theme: "theme-amazon",
+  url: "www.amazon.com",
+  task: "You bought a blender 2 weeks ago and it arrived broken. Find where to start a return.",
+  correctPath: "Help & Support › Returns & Refunds › Start a Return",
+  hint: "Most people go to 'Your Orders' first — but returns live under Help & Support.",
+  menu: [
+    { label:"My Account", key:"account", children:[
+      {label:"Your Profile", pane:"wrong", desc:"Name, email, personal info. Not related to returns."},
+      {label:"Login & Security", pane:"wrong", desc:"Password and 2-step verification. Not returns."},
+      {label:"Addresses", pane:"wrong", desc:"Delivery addresses. Not returns."},
+      {label:"Prime Membership", pane:"wrong", desc:"Prime subscription. Not returns."},
+      {label:"Payments", pane:"wrong-payments", desc:"Credit cards and gift cards. Not the return flow."}
+    ]},
+    { label:"Your Orders", key:"orders", children:[
+      {label:"Order History", pane:"wrong", desc:"View past orders. Many users come here first — but this is not where returns live."},
+      {label:"Track a Package", pane:"wrong", desc:"Delivery tracking. Not related to returning an item."},
+      {label:"Cancel an Order", pane:"wrong", desc:"Cancel before shipment — not the same as returning a delivered item."},
+      {label:"Buy Again", pane:"wrong", desc:"Reorder items. Not related to returns."},
+      {label:"Digital Orders", pane:"wrong", desc:"Ebooks and apps. Not related to returns."}
+    ]},
+    { label:"Help & Support", key:"help", children:[
+      {label:"Returns & Refunds", pane:"correct-returns", desc:""},
+      {label:"Track Package", pane:"wrong", desc:"Delivery tracking. Not the return flow."},
+      {label:"Contact Us", pane:"wrong", desc:"Chat or call. Not the direct return path."},
+      {label:"Help & FAQ", pane:"wrong", desc:"General questions. Returns has its own section."}
+    ]},
+    { label:"Shop", key:"shop", children:[
+      {label:"Electronics", pane:"wrong", desc:"Shopping category. Not related to returns."},
+      {label:"Home & Kitchen", pane:"wrong", desc:"Shopping category. Not related to returns."},
+      {label:"Today's Deals", pane:"wrong", desc:"Offers. Not related to returns."}
+    ]},
+    { label:"Amazon Services", key:"services", children:[
+      {label:"Amazon Prime", pane:"wrong", desc:"Subscription. Not returns."},
+      {label:"Amazon Fresh", pane:"wrong", desc:"Groceries. Not returns."},
+      {label:"Amazon Business", pane:"wrong", desc:"B2B tools. Not returns."}
+    ]}
+  ],
+  panes: {
+    "correct-returns": {
+      label:"Help & Support › Returns & Refunds",
+      items:[
+        {title:"Start a Return", desc:"Return an item from a recent order", correct:true},
+        {title:"Refund Status", desc:"Track a refund already in progress", correct:false},
+        {title:"Damaged or Defective", desc:"Report an item that arrived broken", correct:false},
+        {title:"Return Policy", desc:"Time limits and eligible items", correct:false},
+        {title:"Exchange an Item", desc:"Swap for a different size", correct:false}
+      ]
+    },
+    "wrong-payments": {
+      label:"My Account › Payments",
+      items:[
+        {title:"Credit & Debit Cards", desc:"Add or remove payment cards", correct:false},
+        {title:"Gift Cards", desc:"Check balance or redeem", correct:false},
+        {title:"Refund Credits", desc:"Credits on your account", correct:false}
+      ]
+    }
+  }
+},
+
+/* ── 2. SPOTIFY ── */
+{
+  name: "Spotify",
+  theme: "theme-spotify",
+  url: "www.spotify.com",
+  task: "You want to cancel your Spotify Premium subscription. Find where to do that.",
+  correctPath: "Account › Subscription › Cancel Premium",
+  hint: "Most users look under 'Settings' first — but subscription management is under Account.",
+  menu: [
+    { label:"Home", key:"home", children:[
+      {label:"What's New", pane:"wrong", desc:"New releases and recommendations. Not subscription settings."},
+      {label:"Browse", pane:"wrong", desc:"Explore genres and moods. Not account management."},
+      {label:"Radio", pane:"wrong", desc:"Radio stations and mixes. Not account management."}
+    ]},
+    { label:"Account", key:"account", children:[
+      {label:"Profile", pane:"wrong", desc:"Your display name and photo. Not subscription."},
+      {label:"Subscription", pane:"correct-sub", desc:""},
+      {label:"Payment", pane:"wrong", desc:"Your payment method on file. Not the cancel flow."},
+      {label:"Privacy Settings", pane:"wrong", desc:"Data and privacy controls. Not subscription."},
+      {label:"Connected Apps", pane:"wrong", desc:"Third-party app permissions. Not subscription."}
+    ]},
+    { label:"Library", key:"library", children:[
+      {label:"Playlists", pane:"wrong", desc:"Your saved playlists. Not account management."},
+      {label:"Podcasts", pane:"wrong", desc:"Saved podcasts. Not account management."},
+      {label:"Artists", pane:"wrong", desc:"Artists you follow. Not account management."},
+      {label:"Albums", pane:"wrong", desc:"Saved albums. Not account management."}
+    ]},
+    { label:"Settings", key:"settings", children:[
+      {label:"Playback", pane:"wrong", desc:"Audio quality and crossfade. Not subscription."},
+      {label:"Downloads", pane:"wrong", desc:"Offline listening settings. Not subscription."},
+      {label:"Notifications", pane:"wrong", desc:"Push notification preferences. Not subscription."},
+      {label:"Language", pane:"wrong", desc:"App display language. Not subscription."}
+    ]},
+    { label:"Help", key:"help", children:[
+      {label:"Help Center", pane:"wrong", desc:"Articles and FAQs. Not the direct cancel flow."},
+      {label:"Contact Support", pane:"wrong", desc:"Chat or email support. Not the direct cancel flow."},
+      {label:"Community", pane:"wrong", desc:"User forums. Not account management."}
+    ]}
+  ],
+  panes: {
+    "correct-sub": {
+      label:"Account › Subscription",
+      items:[
+        {title:"Your Current Plan", desc:"View what plan you're on and when it renews", correct:false},
+        {title:"Upgrade Plan", desc:"Move to a higher tier", correct:false},
+        {title:"Cancel Premium", desc:"Cancel your Premium subscription and return to free", correct:true},
+        {title:"Change Billing Date", desc:"Adjust when you're charged each month", correct:false},
+        {title:"Redeem Gift Card", desc:"Enter a Spotify gift card code", correct:false}
+      ]
+    }
+  }
+},
+
+/* ── 3. NETFLIX ── */
+{
+  name: "Netflix",
+  theme: "theme-netflix",
+  url: "www.netflix.com",
+  task: "You want to download a movie to watch offline on your phone. Find the download settings.",
+  correctPath: "Account › App Settings › Download Settings",
+  hint: "Downloads are a device-level feature — they live under App Settings, not under your Profile.",
+  menu: [
+    { label:"Browse", key:"browse", children:[
+      {label:"Home", pane:"wrong", desc:"Your personalized home feed. Not settings."},
+      {label:"TV Shows", pane:"wrong", desc:"Browse TV series. Not settings."},
+      {label:"Movies", pane:"wrong", desc:"Browse films. Not settings."},
+      {label:"New & Popular", pane:"wrong", desc:"Trending content. Not settings."},
+      {label:"My List", pane:"wrong", desc:"Content you've saved. Not settings."}
+    ]},
+    { label:"Account", key:"account", children:[
+      {label:"Membership & Billing", pane:"wrong", desc:"Plan, payment method, and billing history. Not downloads."},
+      {label:"Profile & Parental Controls", pane:"wrong", desc:"Manage individual profiles. Not downloads."},
+      {label:"App Settings", pane:"correct-app", desc:""},
+      {label:"Privacy & Data Settings", pane:"wrong", desc:"Data usage and privacy options. Not downloads."}
+    ]},
+    { label:"Profile", key:"profile", children:[
+      {label:"Manage Profiles", pane:"wrong", desc:"Add or edit profiles. Not downloads."},
+      {label:"Language", pane:"wrong", desc:"Subtitle and audio language preferences. Not downloads."},
+      {label:"Playback Settings", pane:"wrong", desc:"Video quality and autoplay. Not downloads."}
+    ]},
+    { label:"Help", key:"help", children:[
+      {label:"Help Center", pane:"wrong", desc:"Articles and troubleshooting. Not direct download settings."},
+      {label:"Contact Us", pane:"wrong", desc:"Phone or chat support. Not download settings."},
+      {label:"Speed Test", pane:"wrong", desc:"Test your streaming speed. Not downloads."}
+    ]}
+  ],
+  panes: {
+    "correct-app": {
+      label:"Account › App Settings",
+      items:[
+        {title:"Download Quality", desc:"Set SD, HD, or Standard quality for downloads", correct:false},
+        {title:"Download Settings", desc:"Manage where downloads are stored and enable offline mode", correct:true},
+        {title:"Cellular Data Usage", desc:"Control how much data the app uses on mobile", correct:false},
+        {title:"Wi-Fi Only Downloads", desc:"Restrict downloads to Wi-Fi connections only", correct:false},
+        {title:"Clear Downloads", desc:"Delete all downloaded content from this device", correct:false}
+      ]
+    }
+  }
+},
+
+/* ── 4. AIRBNB ── */
+{
+  name: "Airbnb",
+  theme: "theme-airbnb",
+  url: "www.airbnb.com",
+  task: "You stayed at an Airbnb and want to leave a review for your host. Find where to write a review.",
+  correctPath: "Trips › Past Trips › Write a Review",
+  hint: "Reviews are tied to your past trips — not under Profile or Settings.",
+  menu: [
+    { label:"Explore", key:"explore", children:[
+      {label:"Homes", pane:"wrong", desc:"Browse available homes. Not reviews."},
+      {label:"Experiences", pane:"wrong", desc:"Browse local activities. Not reviews."},
+      {label:"Online Experiences", pane:"wrong", desc:"Virtual experiences. Not reviews."}
+    ]},
+    { label:"Trips", key:"trips", children:[
+      {label:"Upcoming Trips", pane:"wrong", desc:"Trips you've booked but haven't taken yet. Not reviews."},
+      {label:"Past Trips", pane:"correct-trips", desc:""},
+      {label:"Cancelled Trips", pane:"wrong", desc:"Trips that were cancelled. Not reviews."}
+    ]},
+    { label:"Inbox", key:"inbox", children:[
+      {label:"Messages", pane:"wrong", desc:"Conversations with hosts and guests. Not reviews."},
+      {label:"Notifications", pane:"wrong", desc:"Alerts and updates. Not reviews."},
+      {label:"Support Messages", pane:"wrong", desc:"Messages from Airbnb support. Not reviews."}
+    ]},
+    { label:"Profile", key:"profile", children:[
+      {label:"Edit Profile", pane:"wrong", desc:"Your photo, bio, and personal info. Not reviews."},
+      {label:"Reviews by You", pane:"wrong", desc:"Reviews you've already written — not where you write new ones."},
+      {label:"Reviews About You", pane:"wrong", desc:"What hosts said about you as a guest. Not where you write reviews."},
+      {label:"ID Verification", pane:"wrong", desc:"Identity documents. Not reviews."}
+    ]},
+    { label:"Account", key:"account", children:[
+      {label:"Personal Info", pane:"wrong", desc:"Name, email, phone. Not reviews."},
+      {label:"Payments", pane:"wrong", desc:"Payment methods and payouts. Not reviews."},
+      {label:"Privacy & Sharing", pane:"wrong", desc:"Data sharing preferences. Not reviews."},
+      {label:"Notifications", pane:"wrong", desc:"Email and push notification settings. Not reviews."}
+    ]}
+  ],
+  panes: {
+    "correct-trips": {
+      label:"Trips › Past Trips",
+      items:[
+        {title:"View Trip Details", desc:"See the full itinerary and receipt for this stay", correct:false},
+        {title:"Write a Review", desc:"Share your experience and rate your host for this stay", correct:true},
+        {title:"Request a Receipt", desc:"Download a PDF receipt for your records", correct:false},
+        {title:"Report an Issue", desc:"Report a problem with your stay to Airbnb", correct:false},
+        {title:"Book Again", desc:"Rebook the same listing for a new date", correct:false}
+      ]
+    }
+  }
+},
+
+/* ── 5. WIKIPEDIA ── */
+{
+  name: "Wikipedia",
+  theme: "theme-wikipedia",
+  url: "www.wikipedia.org",
+  task: "You want to report an error or problem with a Wikipedia article. Find where to do that.",
+  correctPath: "Help › Reporting › Report a Problem",
+  hint: "Reporting issues isn't under 'Talk' or 'Edit' — it's a help/support process.",
+  menu: [
+    { label:"Main Page", key:"main", children:[
+      {label:"Featured Article", pane:"wrong", desc:"Today's highlighted article. Not reporting."},
+      {label:"Did You Know", pane:"wrong", desc:"Interesting facts. Not reporting."},
+      {label:"In the News", pane:"wrong", desc:"Current events. Not reporting."},
+      {label:"On This Day", pane:"wrong", desc:"Historical events today. Not reporting."}
+    ]},
+    { label:"Contribute", key:"contribute", children:[
+      {label:"Edit an Article", pane:"wrong", desc:"Make changes to an existing article. Not the formal reporting process."},
+      {label:"Create an Article", pane:"wrong", desc:"Start a new Wikipedia page. Not reporting."},
+      {label:"Talk Pages", pane:"wrong", desc:"Discuss article content with editors. Not formal reporting."},
+      {label:"Recent Changes", pane:"wrong", desc:"See the latest edits across Wikipedia. Not reporting."}
+    ]},
+    { label:"Help", key:"help", children:[
+      {label:"Help Center", pane:"wrong", desc:"Guides for readers and editors. Not direct reporting."},
+      {label:"Reporting", pane:"correct-report", desc:""},
+      {label:"Vandalism", pane:"wrong", desc:"Report deliberate damage to articles — for vandalism only."},
+      {label:"Contact Wikipedia", pane:"wrong", desc:"General contact for the Wikimedia Foundation. Not article errors."}
+    ]},
+    { label:"Community", key:"community", children:[
+      {label:"Village Pump", pane:"wrong", desc:"Community discussion board. Not reporting."},
+      {label:"Noticeboards", pane:"wrong", desc:"Admin message boards. Not direct reporting."},
+      {label:"WikiProjects", pane:"wrong", desc:"Topic-based editor groups. Not reporting."}
+    ]},
+    { label:"Tools", key:"tools", children:[
+      {label:"What Links Here", pane:"wrong", desc:"See pages linking to this article. Not reporting."},
+      {label:"Related Changes", pane:"wrong", desc:"Track changes in linked articles. Not reporting."},
+      {label:"Upload File", pane:"wrong", desc:"Add images or media. Not reporting."},
+      {label:"Special Pages", pane:"wrong", desc:"Administrative pages. Not reporting."}
+    ]}
+  ],
+  panes: {
+    "correct-report": {
+      label:"Help › Reporting",
+      items:[
+        {title:"Report a Problem", desc:"Flag an error, factual issue, or broken content in an article", correct:true},
+        {title:"Report Vandalism", desc:"Report deliberate damage or malicious edits to articles", correct:false},
+        {title:"Report a User", desc:"Report editor misconduct or harassment", correct:false},
+        {title:"Copyright Violation", desc:"Report content that violates copyright rules", correct:false},
+        {title:"Biographies Issues", desc:"Report problems specific to articles about living people", correct:false}
+      ]
+    }
+  }
+}
+
+];
+
+/* ══════════════════════════════════════════════════
+   GAME STATE
+══════════════════════════════════════════════════ */
+var cur = 0;
+var score = 0;
+var results = [];
+var answered = false;
+
+function startGame(){
+  cur = 0; score = 0; results = [];
+  showScreen('game');
+  buildProgressDots();
+  loadSite(cur);
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+
+function buildProgressDots(){
+  var el = document.getElementById('progressDots');
+  el.innerHTML = '';
+  sites.forEach(function(s,i){
+    var d = document.createElement('div');
+    d.className = 'prog-dot' + (i===0?' active':'');
+    d.id = 'pd'+i;
+    el.appendChild(d);
+  });
+}
+
+function updateProgressDots(){
+  sites.forEach(function(_,i){
+    var d = document.getElementById('pd'+i);
+    if(!d) return;
+    d.className = 'prog-dot' + (i<cur?' done':(i===cur?' active':''));
+  });
+}
+
+/* ══ LOAD A SITE ══ */
+function loadSite(idx){
+  answered = false;
+  var site = sites[idx];
+  document.getElementById('siteName').textContent = site.name + ' ('+  (idx+1)+'/5)';
+  document.getElementById('taskText').textContent = site.task;
+  document.getElementById('browserUrl').textContent = site.url;
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('resultOverlay').classList.remove('show');
+  updateProgressDots();
+
+  // apply theme to site-area
+  var area = document.getElementById('siteArea');
+  area.className = 'site-area ' + site.theme;
+
+  // build sidebar
+  var sb = document.getElementById('treeSidebar');
+  sb.innerHTML = '';
+  site.menu.forEach(function(group){
+    var par = document.createElement('div');
+    par.className = 'sb-parent';
+    par.innerHTML = group.label + ' <span class="sb-chev">›</span>';
+    par.onclick = (function(g,p){ return function(){ toggleGroup(g,p,site); }; })(group,par);
+    sb.appendChild(par);
+    var kids = document.createElement('div');
+    kids.className = 'sb-kids';
+    kids.id = 'grp-'+group.key;
+    group.children.forEach(function(child){
+      var c = document.createElement('div');
+      c.className = 'sb-child';
+      c.textContent = child.label;
+      c.onclick = (function(ch,kd,pr){ return function(){ selectChild(ch,kd,pr,site); }; })(child,kids,par);
+      kids.appendChild(c);
+    });
+    sb.appendChild(kids);
+  });
+
+  // default content
+  var content = document.getElementById('siteContent');
+  content.innerHTML = '<div class="content-pane show default-pane"><div class="default-msg"><b>Click a menu item to begin</b>Your task: <i>' + site.task + '</i><br><br>Expand any parent item to see its children, then click a subcategory to explore.</div></div>';
+}
+
+/* ══ SIDEBAR TOGGLE ══ */
+function toggleGroup(group, parEl, site){
+  var kids = document.getElementById('grp-'+group.key);
+  var open = kids.classList.contains('open');
+  // close all
+  document.querySelectorAll('#treeSidebar .sb-kids').forEach(function(k){ k.classList.remove('open'); });
+  document.querySelectorAll('#treeSidebar .sb-parent').forEach(function(p){ p.classList.remove('open'); });
+  if(!open){
+    kids.classList.add('open');
+    parEl.classList.add('open');
+  }
+  // reset content to default
+  var content = document.getElementById('siteContent');
+  var dp = content.querySelector('.default-pane');
+  if(dp) dp.style.display = 'block';
+  // hide non-default
+  content.querySelectorAll('.content-pane:not(.default-pane)').forEach(function(p){ p.style.display='none'; });
+  document.querySelectorAll('#treeSidebar .sb-child').forEach(function(c){ c.classList.remove('active'); });
+}
+
+/* ══ CHILD CLICK ══ */
+function selectChild(child, kidsEl, parEl, site){
+  if(answered) return;
+  document.querySelectorAll('#treeSidebar .sb-child').forEach(function(c){ c.classList.remove('active'); });
+  // find the clicked el
+  kidsEl.querySelectorAll('.sb-child').forEach(function(c){
+    if(c.textContent === child.label) c.classList.add('active');
+  });
+
+  var content = document.getElementById('siteContent');
+  // hide default
+  content.querySelectorAll('.content-pane').forEach(function(p){ p.style.display='none'; });
+
+  if(child.pane === 'wrong'){
+    // show generic wrong
+    content.innerHTML = '<div class="content-pane show" style="padding:0"><div class="section-lbl" style="margin:0 0 8px">' + parEl.textContent.replace('›','').trim() + ' › ' + child.label + '</div><div class="default-msg"><b style="color:#c62828">Nothing here for your task.</b>' + child.desc + '<br><br><i style="font-size:11px;color:#999">Keep exploring — try a different section.</i></div></div>';
+  } else {
+    // show pane
+    var paneData = site.panes[child.pane];
+    if(!paneData) return;
+    var html = '<div class="content-pane show"><div class="section-lbl">' + paneData.label + '</div><div class="items-grid">';
+    paneData.items.forEach(function(item,i){
+      html += '<div class="item-card" onclick="selectItem(this,' + (item.correct?'true':'false') + ')" data-correct="'+item.correct+'"><div class="ic-title">'+item.title+'</div><div class="ic-desc">'+item.desc+'</div></div>';
+    });
+    html += '</div></div>';
+    content.innerHTML = html;
+  }
+}
+
+/* ══ ITEM SELECTION ══ */
+function selectItem(el, correct){
+  if(answered) return;
+  answered = true;
+  var site = sites[cur];
+  el.className = 'item-card ' + (correct?'hit':'miss');
+
+  var overlay = document.getElementById('resultOverlay');
+  overlay.classList.add('show');
+
+  if(correct){
+    score += 10;
+    results.push({site:site.name, correct:true, points:10});
+    document.getElementById('resIcon').textContent = '🎉';
+    document.getElementById('resTitle').textContent = 'Correct!';
+    document.getElementById('resTitle').className = 'result-title ok';
+    document.getElementById('resMsg').textContent = 'You found the right destination. Great navigation instincts!';
+    document.getElementById('resPts').textContent = '+10 points';
+    document.getElementById('resPts').className = 'result-pts ok';
+  } else {
+    results.push({site:site.name, correct:false, points:0});
+    document.getElementById('resIcon').textContent = '😬';
+    document.getElementById('resTitle').textContent = 'Not quite!';
+    document.getElementById('resTitle').className = 'result-title no';
+    document.getElementById('resMsg').textContent = site.hint;
+    document.getElementById('resPts').textContent = '+0 points';
+    document.getElementById('resPts').className = 'result-pts no';
+  }
+  document.getElementById('resPath').textContent = 'Correct path: ' + site.correctPath;
+  document.getElementById('scoreDisplay').textContent = score;
+
+  var btn = document.getElementById('resNextBtn');
+  if(cur === sites.length - 1){
+    btn.textContent = 'See Final Score 🏆';
+  } else {
+    btn.textContent = 'Next Website →';
+  }
+}
+
+/* ══ NEXT SITE ══ */
+function nextSite(){
+  cur++;
+  if(cur >= sites.length){
+    showFinal();
+  } else {
+    loadSite(cur);
+  }
+}
+
+/* ══ FINAL SCREEN ══ */
+function showFinal(){
+  showScreen('final');
+  document.getElementById('finalScore').textContent = score;
+
+  var grade, gradeColor;
+  if(score === 50){ grade='🌟 Perfect Score! Expert Navigator'; gradeColor='#14A99C'; }
+  else if(score >= 40){ grade='🥇 Excellent — Strong UX Instincts'; gradeColor='#0F7B71'; }
+  else if(score >= 30){ grade='🥈 Good — Solid Understanding'; gradeColor='#F4A847'; }
+  else if(score >= 20){ grade='🥉 Getting There — Keep Practicing'; gradeColor='#8AADA9'; }
+  else { grade='📚 Beginner — Now You Know What to Fix!'; gradeColor='#E24B4A'; }
+
+  var gradeEl = document.getElementById('finalGrade');
+  gradeEl.textContent = grade;
+  gradeEl.style.background = gradeColor + '22';
+  gradeEl.style.color = gradeColor;
+  gradeEl.style.border = '1px solid ' + gradeColor + '44';
+
+  var bd = document.getElementById('finalBreakdown');
+  bd.innerHTML = '<div style="font-size:12px;color:#8AADA9;margin-bottom:10px;text-align:left;font-weight:600;letter-spacing:.05em;text-transform:uppercase">Results by website</div>';
+  results.forEach(function(r){
+    bd.innerHTML += '<div class="fb-row"><span class="fb-site">' + r.site + '</span><span><span class="fb-result '+(r.correct?'ok':'no')+'">'+(r.correct?'✓ Correct':'✗ Missed')+'</span><span class="fb-points">+'+r.points+'pts</span></span></div>';
+  });
+  bd.innerHTML += '<div class="fb-row" style="margin-top:4px"><span style="color:#fff;font-weight:600">Total</span><span style="color:#F4A847;font-weight:700;font-size:14px">'+score+' / 50</span></div>';
+}
+
+/* ══ RESET ══ */
+function resetGame(){
+  cur=0; score=0; results=[];
+  showScreen('intro');
+}
+</script>
+</body>
+</html>
